@@ -15,6 +15,7 @@ target_compile_options(ares_options INTERFACE
     $<$<AND:$<PLATFORM_ID:Linux>,$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>>:
         # generate position-independent code
         -fPIC
+    >
 )
 
 target_link_options(ares_options INTERFACE

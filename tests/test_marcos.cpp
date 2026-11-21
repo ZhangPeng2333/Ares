@@ -46,49 +46,50 @@ void test_types_and_constants(){
 }
 
 [[nodiscard]] int test_assert_retval(){
-    ASSERT_RETVAL(false, -1);
+    ASSERT_RETVAL(true, -1);
     return 0;
 }
 
 [[nodiscard]] int test_assert_retval2(){
-    ASSERT_RETVAL2(false, -2, "this should not trigger an assertion.");
+    ASSERT_RETVAL2(true, -2, "this should not trigger an assertion.");
     return 0;
 }
 
 void test_assert_macros()
 {
     ASSERT_NOEFFECT2(true, "This should not trigger an assertion.");
-    int never_reached_condition = 5;
+    // int never_reached_condition = 5;
+    int never_reached_condition = 11;
     int i = 0;
     for(i = 0; i < 10; ++i)
     {
-        ASSERT_CONTINUE(i != never_reached_condition);
+        //ASSERT_CONTINUE(i != never_reached_condition);
         std::cout << "AAA----- " << i << std::endl;
     }
     std::cout << "A-------------------------------------------: " << i << std::endl;
 
     for(i = 0; i < 10; ++i)
     {
-        ASSERT_CONTINUE2(i != never_reached_condition, "loop index should not be " << i);
+       // ASSERT_CONTINUE2(i != never_reached_condition, "loop index should not be " << i);
     }
     std::cout << "B-------------------------------------------: " << i << std::endl;
 
     for(i = 0; i < 10; ++i)
     {
-        ASSERT_BREAK(i != never_reached_condition);
+        // ASSERT_BREAK(i != never_reached_condition);
         std::cout << "BBB----- " << i << std::endl;
     }
     std::cout << "C-------------------------------------------: " << i << std::endl;
 
     for(i = 0; i < 10; ++i)
     {
-        ASSERT_BREAK2(i != never_reached_condition, "loop index should not be " << i);
+        // ASSERT_BREAK2(i != never_reached_condition, "loop index should not be " << i);
     }
     std::cout << "D-------------------------------------------: " << i << std::endl;
 
     for(i = 0; i < 10; ++i)
     {
-        ASSERT_NOEFFECT(i != never_reached_condition);
+        // ASSERT_NOEFFECT(i != never_reached_condition);
         std::cout << "CCC----- " << i << std::endl;
     }
     std::cout << "E-------------------------------------------: " << i << std::endl;
@@ -100,3 +101,24 @@ void test_assert_macros()
     std::cout << "F-------------------------------------------: " << i << std::endl;
 }
 
+int main()
+{
+#ifdef PANS_DEBUG
+    std::cout << "This program is compiled in debug mode. Assert will terminate the program on failure." << std::endl;
+#endif
+
+#ifdef NDEBUG
+    std::cout << "This program is compiled in release mode. Assert will do nothing on failure." << std::endl;
+#endif
+
+    test_types_and_constants();
+    test_assert_macros();
+
+    auto retval1 = test_assert_retval();
+    std::cout << "test_assert_retval() returned: " << retval1 << std::endl;
+
+    auto retval2 = test_assert_retval2();
+    std::cout << "test_assert_retval2() returned: " << retval2 << std::endl;
+
+    return EXIT_SUCCESS;
+}

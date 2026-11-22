@@ -55,6 +55,72 @@ private:
     std::atomic_flag m_mutex = ATOMIC_FLAG_INIT;
 };
 
+std::uint64_t OperationForThread(std::size_t thread_index, std::size_t thread_count){
+    const std::uint64_t base = g_target / thread_count;
+    const std::uint64_t remainder = g_target % thread_count;
+    return base + (thread_index < remainder ? 1:0);
+}
+
+template <typename Operation>
+std::chrono::nanoseconds BenchmarkThreads(std::size_t thread_count,Operation&& operation){
+    std::latch ready(static_cast<std::ptrdiff_t>(thread_count));
+    std::latch start_gate(1);
+    std::latch finished(static_cast<std::ptrdiff_t>(thread_count));
+
+    std::vector<std::thread> threads;
+    threads.reserve(thread_count);
+    for(std::size_t thread_index=0; thread_index < thread_count;++thread_index){
+        threads.emplace_back([&,thread_index](){
+            ready.count_down();
+            start_gate.wait();
+            operation(thread_index, OperationForThread(thread_index, thread_count));
+            finished.count_down();
+        });
+    }
+
+    ready.wait();
+    const auto begin = std::chrono::steady_clock::now();
+    start_gate.count_down();
+    finished.wait();
+    const auto end = std::chrono::steady_clock::now();
+
+    for(std::thread& thread: threads){
+        thread.join();
+    }
+
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin);
+
+}
+
+template <typename Mutex>
+std::chrono::nanoseconds BenchmarkMutex(std::size_t thread_count){
+    Mutex mutex;
+    g_Counter = 0;
+    const auto elapsed = BenchmarkThreads(thread_count, [&mutex](std::size_t, uint64_t operations){
+        for (uint64_t index = 0; index < operations; ++index)
+        {
+            std::lock_guard<Mutex> lock(mutex);
+            ++g_Counter;
+        }
+    });
+
+    if(g_Counter != g_target){
+        throw std::runtime_error("mutex correctness check failed!");
+    }
+    return elapsed;
+}
+
+template <typename Benchmark>
+double Run(Benchmark&& benchmark)
+{
+    long double total_nanoseconds = 0.0L;
+    for(int run=0; run<RUNS ;++run){
+        total_nanoseconds += static_cast<long double>(benchmark().count());
+    }
+    return static_cast<double>(total_nanoseconds / RUNS);
+}
+
+
 void PrintResult(std::string_view name, double total_nanoseconds)
 {
     const double nanoseconds_per_operation = total_nanoseconds / static_cast<double>(g_target);
@@ -79,9 +145,9 @@ int main(int argc, char **argv)
     for (const std::size_t thread_count : thread_counts)
     {
         std::cout << "threads: " << thread_count << std::endl;
-        PrintResult("pthread_spinlock::Spinlock",Run([&](){ return BenchmarkMutex<ares::Spinlock>(thread_count)}));
-        PrintResult("atomic_flag::Spinlock",Run([&](){ return BenchmarkMutex<Spinlock>(thread_count)}));
-        PrintResult("std::mutex",Run([&](){ return BenchmarkMutex<std::mutex>(thread_count)}));
+        PrintResult("pthread_spinlock::Spinlock",Run([&](){ return BenchmarkMutex<ares::Spinlock>(thread_count);}));
+        PrintResult("atomic_flag::Spinlock",Run([&](){ return BenchmarkMutex<Spinlock>(thread_count);}));
+        PrintResult("std::mutex",Run([&](){ return BenchmarkMutex<std::mutex>(thread_count);}));
     
     }
     return EXIT_SUCCESS;

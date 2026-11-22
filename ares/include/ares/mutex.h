@@ -23,7 +23,6 @@ inline void cpu_relax() noexcept
 #endif
 }
 
-
 namespace ares{
 
 #if defined(__linux__) && defined(__GLIBC__)

@@ -1,7 +1,8 @@
 file(GLOB_RECURSE ARES_SOURCES CONFIGURE_DEPENDS *.cpp *.c *.cc)
 file(GLOB_RECURSE ARES_HEADERS CONFIGURE_DEPENDS *.h *.hpp)
 
-add_library(ares STATIC ${ARES_SOURCES} ${ARES_HEADERS})
+add_library(ares STATIC ${ARES_SOURCES} ${ARES_HEADERS}
+    src/logger/log_level.cc)
 
 target_include_directories(
     ares
